@@ -75,8 +75,11 @@ public class TaskController {
 
 //Simple Method
 @DeleteMapping("/{id}")
-public void deleteTask(@PathVariable Long id){
-    tasks.removeIf(task -> task.getId().equals(id));
+public String deleteTask(@PathVariable Long id){
+    return tasks.removeIf(task -> task.getId().equals(id))
+    ? "Task " + id + " has been deleted"
+    : "Task not found";
+
 }
 
 }
