@@ -1,8 +1,8 @@
 package com.java_learning.taskmanager.controller;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.java_learning.taskmanager.entity.Task;
+import com.java_learning.taskmanager.repository.TaskRepository;
+
 import org.springframework.web.bind.annotation.PutMapping;
 
 
@@ -19,69 +21,54 @@ import org.springframework.web.bind.annotation.PutMapping;
 @RequestMapping("/api/v1/tasks")
 public class TaskController {
 
-    //Creating Temporary in-memory task list
-    private ArrayList<Task> tasks = new ArrayList<>();
-    private Long nextId = 1L;
+private final TaskRepository taskRepository;
+
+//Constructor Injection
+//@Autowired
+public TaskController(TaskRepository taskRepository) {
+    this.taskRepository = taskRepository;
+}
 
    @GetMapping
    public List<Task> getAllTasks(){
-    return tasks;
+    return taskRepository.findAll();
    }
 
    @GetMapping("/{id}")
-    public Task getTaskById(@PathVariable Long id){
-        return tasks.stream()
-                .filter(task -> task.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+    public ResponseEntity<Task> getTaskById (@PathVariable Long id) {
+        return taskRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
    }
 
    @PostMapping
-   public Task createTask(@RequestBody Task task){
-        task.setId(nextId++);
-        task.setCreatedAt(LocalDateTime.now());
-        task.setCompleted(false);
-        tasks.add(task);
-        return task;
+   public ResponseEntity<Task> createTask(@RequestBody Task task) {
+        Task savedTask = taskRepository.save(task);
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedTask);
    }
 
    @PutMapping("/{id}")
-   public Task updateTask(@PathVariable Long id, @RequestBody Task updatedTask) {
-       for(int i = 0; i < tasks.size(); i++){
-        Task task = tasks.get(i);
-        if(task.getId().equals(id)){
-            updatedTask.setId(id);
-            updatedTask.setCreatedAt(task.getCreatedAt());
-            tasks.set(i, updatedTask);
-            return updatedTask;
-        }
-       }
-       
-       return null;
+   public ResponseEntity<Task> updateTask(@PathVariable Long id, @RequestBody Task updatedTask){
+        return taskRepository.findById(id)
+                .map(task -> {
+                    task.setTitle(updatedTask.getTitle());
+                    task.setDescription(updatedTask.getDescription());
+                    task.setCompleted(updatedTask.getCompleted());
+                    Task savedTask = taskRepository.save(task);
+                    return ResponseEntity.ok(savedTask);
+                }).orElse(ResponseEntity.notFound().build());
    }
 
-//    @DeleteMapping("/{id}")
-//    public String deleteTask(@PathVariable Long id){
-//     for (int i = 0; i < tasks.size(); i++){
-//         Task task = tasks.get(i);
-//         if(task.getId().equals(id)){
-//             tasks.remove(tasks.get(i));
-//             return "Task " +id+ " has been deleted";
-//         }
-//     }
-//     return "";
-    
-//    }
 
-//Simple Method
 @DeleteMapping("/{id}")
-public String deleteTask(@PathVariable Long id){
-    return tasks.removeIf(task -> task.getId().equals(id))
-    ? "Task " + id + " has been deleted"
-    : "Task not found";
-
+public ResponseEntity<String> deleteTask(@PathVariable Long id) {
+    return taskRepository.findById(id)
+            .map(task -> {
+                taskRepository.delete(task);
+                return ResponseEntity.ok("Task deleted successfully");
+            })
+            .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Task not found"));
+    }
 }
-
-}
-
 
