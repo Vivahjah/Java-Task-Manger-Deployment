@@ -1,6 +1,6 @@
 package com.java_learning.taskmanager.entity;
 
-import java.time.LocalDate;
+
 import java.time.LocalDateTime;
 
 import lombok.AllArgsConstructor;
